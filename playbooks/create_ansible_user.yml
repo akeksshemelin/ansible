@@ -1,0 +1,53 @@
+---
+- name: Create ansible user on vm1
+  hosts: database,web
+  connection: local
+  become: yes
+
+  tasks:
+    - name: Ensure ansible user exists
+      user:
+        name: ansible
+        shell: /bin/bash
+        groups: sudo
+        append: yes
+        create_home: yes
+
+    - name: Allow passwordless sudo
+      copy:
+        dest: /etc/sudoers.d/ansible
+        content: "ansible ALL=(ALL) NOPASSWD:ALL\n"
+        owner: root
+        group: root
+        mode: '0440'
+        validate: 'visudo -cf %s'
+
+    - name: Ensure .ssh dir exists
+      file:
+        path: /home/ansible/.ssh
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: '0700'
+
+    - name: Generate SSH keypair for ansible user (id_ed25519)
+      shell: |
+        test -f /home/ansible/.ssh/id_ed25519 || \
+        ssh-keygen -t ed25519 -N "" -f /home/ansible/.ssh/id_ed25519
+      args:
+        creates: /home/ansible/.ssh/id_ed25519
+
+
+    - name: Fix ownership and perms for private key
+      file:
+        path: /home/ansible/.ssh/id_ed25519
+        owner: ansible
+        group: ansible
+        mode: '0600'
+
+    - name: Fix ownership and perms for public key
+      file:
+        path: /home/ansible/.ssh/id_ed25519.pub
+        owner: ansible
+        group: ansible
+        mode: '0644'

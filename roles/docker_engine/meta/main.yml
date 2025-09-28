@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  author: you
+  description: Install and start Docker Engine
+  license: MIT
+  min_ansible_version: '2.10'
+  platforms:
+    - name: Ubuntu
+      versions: ['focal', 'jammy']
+    - name: EL
+      versions: ['8', '9']
+dependencies: []

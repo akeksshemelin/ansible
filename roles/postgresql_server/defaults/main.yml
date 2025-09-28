@@ -1,0 +1,3 @@
+---
+pg_version: 12
+pg_data_dir: /var/lib/postgresql/12/main

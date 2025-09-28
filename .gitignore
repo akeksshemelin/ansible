@@ -1,0 +1,22 @@
+# Ansible noise
+*.retry
+*.log
+
+# Python/IDE
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+
+# SSH/keys (на всякий случай)
+*.pem
+*id_rsa*
+*id_ed25519*
+*known_hosts*
+.ssh/
+
+# Terraform (если рядом)
+*.tfstate
+*.tfstate.*
+.terraform/
+terraform.tfvars

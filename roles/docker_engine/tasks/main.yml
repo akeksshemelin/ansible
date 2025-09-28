@@ -1,0 +1,110 @@
+---
+- name: Debian/Ubuntu | Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 1800
+  when: ansible_facts['os_family'] == 'Debian'
+  become: yes
+
+- name: Debian/Ubuntu | Install docker.io
+  apt:
+    name: docker.io
+    state: present
+  when: ansible_facts['os_family'] == 'Debian'
+  become: yes
+
+- name: Debian/Ubuntu | Enable & start docker
+  service:
+    name: docker
+    enabled: yes
+    state: started
+  when: ansible_facts['os_family'] == 'Debian'
+  become: yes
+
+- name: Debian/Ubuntu | Add ansible to docker group
+  user:
+    name: ansible
+    groups: docker
+    append: yes
+  when: ansible_facts['os_family'] == 'Debian'
+  become: yes
+
+- name: RHEL/CentOS | Disable all CentOS-Stream repo files
+  shell: |
+    shopt -s nullglob
+    for f in /etc/yum.repos.d/CentOS-Stream*.repo /etc/yum.repos.d/*extras*.repo; do
+      mv -f "$f" "${f}.disabled"
+    done
+  args:
+    warn: false
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: yes
+
+- name: RHEL/CentOS | Write vault repos (BaseOS, AppStream, Extras)
+  copy:
+    dest: /etc/yum.repos.d/vault-centos-stream-8.repo
+    content: |
+      [baseos]
+      name=CentOS Stream 8 - BaseOS - vault
+      baseurl=http://vault.centos.org/8-stream/BaseOS/$basearch/os/
+      enabled=1
+      gpgcheck=0
+
+      [appstream]
+      name=CentOS Stream 8 - AppStream - vault
+      baseurl=http://vault.centos.org/8-stream/AppStream/$basearch/os/
+      enabled=1
+      gpgcheck=0
+
+      [extras]
+      name=CentOS Stream 8 - Extras - vault
+      baseurl=http://vault.centos.org/8-stream/extras/$basearch/os/
+      enabled=1
+      gpgcheck=0
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: yes
+
+- name: RHEL/CentOS | Clean caches and makecache
+  shell: |
+    dnf clean all
+    dnf -y makecache
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: yes
+
+- name: RHEL/CentOS | Add Docker CE repo
+  copy:
+    dest: /etc/yum.repos.d/docker-ce.repo
+    content: |
+      [docker-ce-stable]
+      name=Docker CE Stable - $basearch
+      baseurl=https://download.docker.com/linux/centos/8/$basearch/stable
+      enabled=1
+      gpgcheck=1
+      gpgkey=https://download.docker.com/linux/centos/gpg
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: yes
+
+- name: RHEL/CentOS | Install Docker CE
+  package:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: yes
+
+- name: RHEL/CentOS | Enable & start docker
+  service:
+    name: docker
+    enabled: yes
+    state: started
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: yes
+
+- name: RHEL/CentOS | Add ansible to docker group
+  user:
+    name: ansible
+    groups: docker
+    append: yes
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: yes

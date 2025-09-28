@@ -1,0 +1,12 @@
+---
+- name: Install and start Docker on app nodes
+  hosts: app
+  gather_facts: yes
+  roles:
+    - docker_engine
+
+- name: Install and start PostgreSQL on database nodes
+  hosts: database
+  gather_facts: yes
+  roles:
+    - postgresql_server

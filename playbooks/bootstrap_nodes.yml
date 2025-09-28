@@ -1,0 +1,45 @@
+---
+- name: Bootstrap vm2/vm3 with ansible user
+  hosts: app
+  become: yes
+  gather_facts: yes
+
+  vars:
+    sudo_group: "{{ 'sudo' if ansible_facts['os_family'] == 'Debian' else 'wheel' }}"
+
+  tasks:
+    - name: Ensure target sudo group exists (safety)
+      group:
+        name: "{{ sudo_group }}"
+        state: present
+
+    - name: Ensure ansible user exists
+      user:
+        name: ansible
+        shell: /bin/bash
+        groups: "{{ sudo_group }}"
+        append: yes
+        create_home: yes
+
+    - name: Allow passwordless sudo for ansible
+      copy:
+        dest: /etc/sudoers.d/ansible
+        content: "ansible ALL=(ALL) NOPASSWD:ALL\n"
+        owner: root
+        group: root
+        mode: '0440'
+        validate: 'visudo -cf %s'
+
+    - name: Ensure .ssh dir exists
+      file:
+        path: /home/ansible/.ssh
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: '0700'
+
+    - name: Add vm1 ansible user's public key
+      authorized_key:
+        user: ansible
+        state: present
+        key: "{{ lookup('file', '/home/ansible/.ssh/id_ed25519.pub') }}"
